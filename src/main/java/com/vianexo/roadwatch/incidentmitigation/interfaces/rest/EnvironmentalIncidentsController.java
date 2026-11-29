@@ -1,7 +1,7 @@
 package com.vianexo.roadwatch.incidentmitigation.interfaces.rest;
 
-import com.vianexo.roadwatch.incidentmitigation.domain.model.commands.ChangeIncidentSeverityCommand;
-import com.vianexo.roadwatch.incidentmitigation.domain.model.commands.ChangeIncidentStatusCommand;
+import com.vianexo.roadwatch.incidentmitigation.interfaces.rest.transform.ChangeIncidentSeverityCommandFromResourceAssembler;
+import com.vianexo.roadwatch.incidentmitigation.interfaces.rest.transform.ChangeIncidentStatusCommandFromResourceAssembler;
 import com.vianexo.roadwatch.incidentmitigation.domain.model.commands.MarkOverdueIncidentsCommand;
 import com.vianexo.roadwatch.incidentmitigation.domain.model.queries.GetAllEnvironmentalIncidentsQuery;
 import com.vianexo.roadwatch.incidentmitigation.domain.model.queries.GetCriticalIncidentsQuery;
@@ -108,8 +108,8 @@ public class EnvironmentalIncidentsController {
     @ApiResponse(responseCode = "409", description = "Status transition not allowed")
     public EnvironmentalIncidentResource changeStatus(@PathVariable Long incidentId,
                                                       @Valid @RequestBody ChangeIncidentStatusResource resource) {
-        return EnvironmentalIncidentResourceFromEntityAssembler.toResourceFromEntity(commandService.handle(
-                new ChangeIncidentStatusCommand(incidentId, resource.status(), resource.changedByUserId())));
+        var command = ChangeIncidentStatusCommandFromResourceAssembler.toCommandFromResource(incidentId, resource);
+        return EnvironmentalIncidentResourceFromEntityAssembler.toResourceFromEntity(commandService.handle(command));
     }
 
     @PatchMapping("/{incidentId}/severity")
@@ -120,8 +120,8 @@ public class EnvironmentalIncidentsController {
     @ApiResponse(responseCode = "409", description = "Incident is closed")
     public EnvironmentalIncidentResource changeSeverity(@PathVariable Long incidentId,
                                                         @Valid @RequestBody ChangeIncidentSeverityResource resource) {
-        return EnvironmentalIncidentResourceFromEntityAssembler.toResourceFromEntity(
-                commandService.handle(new ChangeIncidentSeverityCommand(incidentId, resource.severity())));
+        var command = ChangeIncidentSeverityCommandFromResourceAssembler.toCommandFromResource(incidentId, resource);
+        return EnvironmentalIncidentResourceFromEntityAssembler.toResourceFromEntity(commandService.handle(command));
     }
 
     @PostMapping("/overdue-checks")
