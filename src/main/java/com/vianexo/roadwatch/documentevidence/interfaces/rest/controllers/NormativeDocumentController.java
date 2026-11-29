@@ -6,12 +6,18 @@ import com.vianexo.roadwatch.documentevidence.interfaces.rest.resources.CreateNo
 import com.vianexo.roadwatch.documentevidence.interfaces.rest.resources.NormativeDocumentResource;
 import com.vianexo.roadwatch.documentevidence.interfaces.rest.transform.NormativeDocumentResourceFromEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +36,7 @@ import java.util.Objects;
 @RestController
 @RequestMapping("/api/v1/normative-documents")
 @CrossOrigin(origins = "${app.cors.allowed-origins:http://localhost:4200}")
+@Tag(name = "Normative Documents", description = "Normative Document Management Endpoints")
 public class NormativeDocumentController {
 
     private final NormativeDocumentService documentService;
@@ -41,7 +48,13 @@ public class NormativeDocumentController {
         this.fileStorageService = fileStorageService;
     }
 
-    @Operation(summary = "Get all normative documents")
+    @Operation(
+            summary = "Get all normative documents",
+            description = "Retrieves all registered normative documents"
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Normative documents retrieved")
+    })
     @GetMapping
     public ResponseEntity<List<NormativeDocumentResource>> getDocuments() {
         var resources = documentService.findAll().stream()
@@ -50,7 +63,14 @@ public class NormativeDocumentController {
         return ResponseEntity.ok(resources);
     }
 
-    @Operation(summary = "Get normative document by identifier")
+    @Operation(
+            summary = "Get normative document by identifier",
+            description = "Retrieves a normative document by its ID"
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Normative document found"),
+            @ApiResponse(responseCode = "404", description = "Normative document not found", content = @Content)
+    })
     @GetMapping("/{documentId}")
     public ResponseEntity<NormativeDocumentResource> getDocumentById(@PathVariable Long documentId) {
         return documentService.findById(documentId)
@@ -59,7 +79,16 @@ public class NormativeDocumentController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Operation(summary = "Create normative document")
+    @Operation(
+            summary = "Create normative document",
+            description = "Registers a new normative document associated with a project"
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Normative document created"),
+            @ApiResponse(responseCode = "400", description = "Invalid normative document data",
+                        content = @Content(mediaType = "application/problem+json",
+                                schema = @Schema(implementation = ProblemDetail.class)))
+    })
     @PostMapping
     public ResponseEntity<NormativeDocumentResource> createDocument(
             @Valid @RequestBody CreateNormativeDocumentResource resource) {
@@ -68,7 +97,15 @@ public class NormativeDocumentController {
                 .body(NormativeDocumentResourceFromEntityAssembler.toResourceFrom(document));
     }
 
-    @Operation(summary = "Upload the file of a normative document")
+    @Operation(
+            summary = "Upload the file of a normative document",
+            description = "Uploads a new file version for an existing normative document"
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Normative document version uploaded"),
+            @ApiResponse(responseCode = "400", description = "Empty file", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Normative document not found", content = @Content)
+    })
     @PostMapping(value = "/{documentId}/file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<NormativeDocumentResource> uploadDocumentFile(
             @PathVariable Long documentId,
@@ -88,7 +125,21 @@ public class NormativeDocumentController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Operation(summary = "Download the current file of a normative document")
+    @Operation(
+            summary = "Download the current file of a normative document",
+            description = "Downloads the latest uploaded binary file for a normative document"
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Normative document file downloaded",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                            schema = @Schema(type = "string", format = "binary")
+                    )
+            ),
+            @ApiResponse(responseCode = "404", description = "Normative document version or stored file not found", content = @Content)
+    })
     @GetMapping("/{documentId}/file")
     public ResponseEntity<Resource> downloadDocumentFile(@PathVariable Long documentId) {
         var version = documentService.findCurrentVersion(documentId);
