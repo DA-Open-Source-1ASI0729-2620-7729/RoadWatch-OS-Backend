@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.format.annotation.DateTimeFormat;
+import com.vianexo.roadwatch.environmentalmonitoring.domain.model.aggregates.EnvironmentalMeasurement;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -75,7 +76,7 @@ public class EnvironmentalMeasurementsController {
             return ResponseEntity.badRequest().build();
         }
 
-        var measurements = queryService.handle(new GetAllEnvironmentalMeasurementsQuery());
+        final List<EnvironmentalMeasurement> measurements;
 
         if (monitoringPointId != null && startDate != null && endDate != null) {
             measurements = queryService.handle(new GetEnvironmentalMeasurementsByDateRangeQuery(
@@ -83,6 +84,8 @@ public class EnvironmentalMeasurementsController {
         } else if (monitoringPointId != null) {
             measurements = queryService.handle(
                     new GetEnvironmentalMeasurementsByMonitoringPointIdQuery(monitoringPointId));
+        } else {
+            measurements = queryService.handle(new GetAllEnvironmentalMeasurementsQuery());
         }
 
         var resources = measurements.stream()
