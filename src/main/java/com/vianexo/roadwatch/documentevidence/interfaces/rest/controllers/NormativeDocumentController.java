@@ -39,7 +39,9 @@ import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/v1/normative-documents")
-@CrossOrigin(origins = "${app.cors.allowed-origins:http://localhost:4200}")
+@CrossOrigin(
+        origins = "${app.cors.allowed-origins:http://localhost:4200}",
+        exposedHeaders = HttpHeaders.CONTENT_DISPOSITION)
 @Tag(name = "Normative Documents", description = "Normative Document Management Endpoints")
 public class NormativeDocumentController {
 
