@@ -40,4 +40,11 @@ public class Evidence extends AuditableAbstractPersistenceEntity {
         this.storedFileName = storedFileName;
         this.uploadedByUserId = uploadedByUserId;
     }
+
+    public void associateWithIncident(Long incidentId) {
+        if (incidentId == null || incidentId <= 0) {
+            throw new IllegalArgumentException("Incident id must be positive");
+        }
+        this.incidentId = incidentId;
+    }
 }

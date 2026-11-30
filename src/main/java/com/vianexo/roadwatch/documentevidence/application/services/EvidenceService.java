@@ -5,6 +5,7 @@ import com.vianexo.roadwatch.documentevidence.domain.repositories.EvidenceReposi
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 @Service
@@ -40,5 +41,12 @@ public class EvidenceService {
                            String storedFileName, Long uploadedByUserId) {
         return evidenceRepository.save(new Evidence(
                 incidentId, measurementId, fileName, fileType, storedFileName, uploadedByUserId));
+    }
+
+    public Evidence associateWithIncident(Long evidenceId, Long incidentId) {
+        var evidence = evidenceRepository.findById(evidenceId)
+                .orElseThrow(() -> new NoSuchElementException("Evidence not found: " + evidenceId));
+        evidence.associateWithIncident(incidentId);
+        return evidenceRepository.save(evidence);
     }
 }

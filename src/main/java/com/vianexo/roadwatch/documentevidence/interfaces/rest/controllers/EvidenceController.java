@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -98,6 +99,15 @@ public class EvidenceController {
                 incidentId, measurementId, fileName, fileType, storedFileName, uploadedByUserId);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(EvidenceResourceFromEntityAssembler.toResourceFrom(evidence));
+    }
+
+    @Operation(summary = "Associate an evidence file with an incident")
+    @PatchMapping("/{evidenceId}/incident")
+    public ResponseEntity<EvidenceResource> associateWithIncident(
+            @PathVariable Long evidenceId,
+            @RequestParam Long incidentId) {
+        var evidence = evidenceService.associateWithIncident(evidenceId, incidentId);
+        return ResponseEntity.ok(EvidenceResourceFromEntityAssembler.toResourceFrom(evidence));
     }
 
     @Operation(
