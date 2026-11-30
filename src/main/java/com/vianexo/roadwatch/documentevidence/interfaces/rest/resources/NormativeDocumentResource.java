@@ -10,5 +10,7 @@ public record NormativeDocumentResource (
   String name,
   DocumentStatus status,
   Integer currentVersion,
-  Instant createdAt)
+  Instant createdAt,
+  Long uploadedByUserId,
+  Instant uploadedAt)
 {}

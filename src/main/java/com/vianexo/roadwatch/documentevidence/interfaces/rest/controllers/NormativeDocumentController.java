@@ -2,9 +2,12 @@ package com.vianexo.roadwatch.documentevidence.interfaces.rest.controllers;
 
 import com.vianexo.roadwatch.documentevidence.application.services.FileStorageService;
 import com.vianexo.roadwatch.documentevidence.application.services.NormativeDocumentService;
+import com.vianexo.roadwatch.documentevidence.domain.model.entities.DocumentVersion;
 import com.vianexo.roadwatch.documentevidence.interfaces.rest.resources.CreateNormativeDocumentResource;
 import com.vianexo.roadwatch.documentevidence.interfaces.rest.resources.NormativeDocumentResource;
+import com.vianexo.roadwatch.documentevidence.interfaces.rest.resources.NormativeDocumentVersionResource;
 import com.vianexo.roadwatch.documentevidence.interfaces.rest.transform.NormativeDocumentResourceFromEntityAssembler;
+import com.vianexo.roadwatch.documentevidence.interfaces.rest.transform.NormativeDocumentVersionResourceFromEntityAssembler;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -58,7 +62,7 @@ public class NormativeDocumentController {
     @GetMapping
     public ResponseEntity<List<NormativeDocumentResource>> getDocuments() {
         var resources = documentService.findAll().stream()
-                .map(NormativeDocumentResourceFromEntityAssembler::toResourceFrom)
+                .map(this::toDocumentResource)
                 .toList();
         return ResponseEntity.ok(resources);
     }
@@ -74,7 +78,7 @@ public class NormativeDocumentController {
     @GetMapping("/{documentId}")
     public ResponseEntity<NormativeDocumentResource> getDocumentById(@PathVariable Long documentId) {
         return documentService.findById(documentId)
-                .map(NormativeDocumentResourceFromEntityAssembler::toResourceFrom)
+                .map(this::toDocumentResource)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -94,7 +98,7 @@ public class NormativeDocumentController {
             @Valid @RequestBody CreateNormativeDocumentResource resource) {
         var document = documentService.createDocument(resource.projectId(), resource.name());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(NormativeDocumentResourceFromEntityAssembler.toResourceFrom(document));
+                .body(toDocumentResource(document));
     }
 
     @Operation(
@@ -120,9 +124,29 @@ public class NormativeDocumentController {
         var fileName = Objects.requireNonNullElse(file.getOriginalFilename(), "file");
         var storedFileName = fileStorageService.store(file);
         return documentService.uploadNewVersion(documentId, fileName, storedFileName, uploadedByUserId)
-                .map(NormativeDocumentResourceFromEntityAssembler::toResourceFrom)
+                .map(this::toDocumentResource)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @Operation(
+            summary = "Get normative document version history",
+            description = "Retrieves the uploaded versions of a normative document"
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Document versions retrieved"),
+            @ApiResponse(responseCode = "404", description = "Normative document not found", content = @Content)
+    })
+    @GetMapping("/{documentId}/versions")
+    public ResponseEntity<List<NormativeDocumentVersionResource>> getDocumentVersions(@PathVariable Long documentId) {
+        if (documentService.findById(documentId).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        var versions = documentService.findVersions(documentId).stream()
+                .sorted(Comparator.comparingInt(DocumentVersion::getVersionNumber).reversed())
+                .map(NormativeDocumentVersionResourceFromEntityAssembler::toResourceFrom)
+                .toList();
+        return ResponseEntity.ok(versions);
     }
 
     @Operation(
@@ -157,5 +181,11 @@ public class NormativeDocumentController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(file.get());
+    }
+
+    private NormativeDocumentResource toDocumentResource(
+            com.vianexo.roadwatch.documentevidence.domain.model.aggregates.NormativeDocument document) {
+        var currentVersion = documentService.findCurrentVersion(document.getId()).orElse(null);
+        return NormativeDocumentResourceFromEntityAssembler.toResourceFrom(document, currentVersion);
     }
 }

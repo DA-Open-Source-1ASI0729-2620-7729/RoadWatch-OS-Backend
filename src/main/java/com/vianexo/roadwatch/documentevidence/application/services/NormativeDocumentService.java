@@ -72,4 +72,8 @@ public class NormativeDocumentService {
         return versionRepository.findByDocumentId(documentId).stream()
                 .max(Comparator.comparing(DocumentVersion::getVersionNumber));
     }
+
+    public List<DocumentVersion> findVersions(Long documentId) {
+        return versionRepository.findByDocumentId(documentId);
+    }
 }
